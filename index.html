@@ -30,6 +30,9 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/heatmap.css">
+  <link rel="stylesheet" href="css/write.css">
+  <link rel="stylesheet" href="css/branch-tree.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
 
 <body>
@@ -60,40 +63,41 @@
         <span>Git Repo Insight</span>
       </div>
 
-      <!-- Repository input and connect controls -->
-      <div class="app-header__inputs" role="search" aria-label="Repository connection">
+      <!-- ── Connection group — dedicated, visually distinct section ──── -->
+      <div class="connect-group" role="search" aria-label="Repository connection">
 
-        <label class="visually-hidden" for="repo-input">Repository (owner/repo or GitHub URL)</label>
-        <input
-          type="text"
-          id="repo-input"
-          class="app-header__repo-input"
-          placeholder="owner/repo or GitHub URL"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          aria-label="Repository identifier"
-        >
+        <!-- Row 1: Repository -->
+        <div class="connect-group__row">
+          <label class="connect-group__label" for="repo-input">Repository</label>
+          <input
+            type="text"
+            id="repo-input"
+            class="connect-group__input"
+            placeholder="owner/repo or GitHub URL"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Repository identifier"
+          >
+        </div>
 
-        <!-- PAT input group -->
-        <div class="app-header__pat-group">
-          <label class="visually-hidden" for="pat-input">Personal Access Token</label>
+        <!-- Row 2: Token -->
+        <div class="connect-group__row">
+          <label class="connect-group__label" for="pat-input">Token</label>
           <input
             type="password"
             id="pat-input"
-            class="app-header__pat-input"
+            class="connect-group__input"
             placeholder="Personal Access Token"
             autocomplete="off"
             aria-label="GitHub Personal Access Token"
             title="Enter your GitHub PAT. It is stored in memory only and never saved."
           >
+        </div>
 
-          <!--
-            File input for loading PAT from a .txt file.
-            Hidden; triggered by clicking the label button.
-            This avoids the user having to type a long token.
-          -->
+        <!-- Action buttons — equal width -->
+        <div class="connect-group__actions">
           <input
             type="file"
             id="pat-file"
@@ -104,26 +108,34 @@
           >
           <label
             for="pat-file"
-            class="btn btn--secondary btn--sm"
+            class="btn btn--secondary connect-group__btn"
             title="Load PAT from a .txt file"
             role="button"
             tabindex="0"
           >
             Load PAT
           </label>
+          <button
+            type="button"
+            id="connect-btn"
+            class="btn btn--primary connect-group__btn"
+            aria-label="Connect to repository"
+            title="Connect (Ctrl+Enter)"
+          >
+            Connect
+          </button>
         </div>
 
-        <button
-          type="button"
-          id="connect-btn"
-          class="btn btn--primary"
-          aria-label="Connect to repository"
-          title="Connect (Ctrl+Enter)"
-        >
-          Connect
-        </button>
+      </div><!-- /.connect-group -->
 
-      </div><!-- /.app-header__inputs -->
+      <!-- Dry-run toggle + badge -->
+      <div class="dry-run-group" aria-label="Dry-run mode">
+        <span class="dry-run-badge dry-run-badge--dry" id="dry-run-badge">DRY RUN</span>
+        <label class="dry-run-toggle-label" title="When ON, write operations are previewed but not executed">
+          <input type="checkbox" id="dry-run-header-toggle" checked aria-label="Dry-run mode toggle">
+          Dry-run
+        </label>
+      </div>
 
       <!-- Rate limit display -->
       <div class="app-header__rate-limit" id="rate-limit-container" aria-live="polite" aria-label="API rate limit">
@@ -447,6 +459,11 @@
               <h1 class="panel__title">Repository Health</h1>
               <p class="panel__subtitle">Key file detection and health score</p>
             </div>
+            <div class="panel__actions">
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-refresh-health">
+                Refresh
+              </button>
+            </div>
           </div>
           <div class="panel__body">
             <div class="empty-state">
@@ -601,6 +618,26 @@
   <script src="js/tags-ui.js"></script>
   <script src="js/release-form-ui.js"></script>
   <script src="js/releases-ui.js"></script>
+  <!-- Phase 4 modules — Templates, Write engine, Export, UI -->
+  <script src="js/templates.js"></script>
+  <script src="js/templates-extra.js"></script>
+  <script src="js/write.js"></script>
+  <script src="js/write-ops.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/export-json.js"></script>
+  <script src="js/export-ui.js"></script>
+  <script src="js/write-ui.js"></script>
+  <script src="js/health-scaffold-ui.js"></script>
+  <script src="js/branch-error-log.js"></script>
+  <script src="js/branch-actions.js"></script>
+  <script src="js/branch-actions-ui.js"></script>
+  <script src="js/branch-cleanup-ui.js"></script>
+  <script src="js/branch-graph.js"></script>
+  <script src="js/branch-graph-draw.js"></script>
+  <script src="js/branch-tree-ui.js"></script>
+  <!-- Phase 5 modules — Polish, keyboard nav -->
+  <script src="js/polish.js"></script>
+  <script src="js/keyboard.js"></script>
   <script src="js/app.js"></script>
 
 </body>

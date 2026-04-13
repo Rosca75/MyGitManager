@@ -85,6 +85,8 @@
 
   /**
    * Called when the user navigates to the Health panel.
+   * If a health report already exists in State, re-render from cache.
+   * Only fetches from API on first visit; use refresh() to re-fetch.
    */
   async function onPanelActivate() {
     const repoState = App.State.get('repo');
@@ -98,6 +100,13 @@
       return;
     }
 
+    // Serve from State on tab switches — only fetch once per connect
+    const cached = App.State.get('healthReport');
+    if (cached) {
+      _renderHealthPanel(cached.items, cached.score);
+      return;
+    }
+
     await _runHealthCheck(repoState.owner, repoState.repo);
   }
 
@@ -107,6 +116,18 @@
       if (panelId === 'panel-health') onPanelActivate();
     });
   }
+
+  // Wire Refresh button — forces a fresh API fetch (clears cached report)
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-refresh-health');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        App.State.set('healthReport', null); // clear cached report
+        const r = App.State.get('repo');
+        if (r) _runHealthCheck(r.owner, r.repo);
+      });
+    }
+  });
 
   // ─── Health check ────────────────────────────────────────────────────────────
 
@@ -199,7 +220,7 @@
       svg.setAttribute('height', String(ringSize));
       svg.setAttribute('viewBox', `0 0 ${ringSize} ${ringSize}`);
       svg.setAttribute('aria-label', `Health score: ${score}%`);
-      svg.className = 'health-score-ring';
+      svg.setAttribute('class', 'health-score-ring');
 
       // Background circle
       const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');

@@ -86,18 +86,22 @@
 
     const { owner, repo } = parsed;
 
-    // ── Update UI to loading state ───────────────────────────────────────
+    // ── Update UI to "Connecting..." state ─────────────────────────────
     if (connectBtn) {
       connectBtn.disabled = true;
       connectBtn.classList.add('btn--loading');
-      connectBtn.textContent = '';
+      connectBtn.textContent = 'Connecting…';
     }
 
     App.UI.showPanel('panel-overview');
     App.UI.showLoading('panel-overview', 6);
 
-    // Store token (memory only)
+    // Store token (memory only) and reset 401 state
     App.API.setToken(rawPat);
+    if (App.API.resetAuthState) App.API.resetAuthState();
+
+    // Clear all cached API data so a reconnect always fetches fresh state
+    App.Cache.clear();
 
     try {
       // ── Step 1: Test READ access ────────────────────────────────────────
@@ -251,8 +255,9 @@
       );
     }
 
-    // ── WRITE test (async) ─────────────────────────────────────────────────
-    // Add placeholder card first, then update after test completes
+    // ── WRITE test (on-demand) ──────────────────────────────────────────────
+    // Show a "Test" button instead of running automatically to avoid noisy
+    // commits on the repository (creates + deletes a temp file each time).
     const writeCard = document.createElement('div');
     writeCard.className = 'connectivity-card';
     const writeLabel = document.createElement('div');
@@ -260,51 +265,55 @@
     writeLabel.textContent = 'WRITE Access';
     const writeStatus = document.createElement('div');
     writeStatus.className = 'connectivity-card__status';
-    const writeSpinner = document.createElement('span');
-    writeSpinner.className = 'spinner spinner--sm';
     const writeStatusText = document.createElement('span');
-    writeStatusText.textContent = 'Testing…';
-    writeStatus.appendChild(writeSpinner);
+    writeStatusText.textContent = 'Not tested';
     writeStatus.appendChild(writeStatusText);
     const writeDetail = document.createElement('div');
     writeDetail.className = 'connectivity-card__detail';
-    writeDetail.textContent = 'Creating and deleting test file…';
+
+    const testBtn = document.createElement('button');
+    testBtn.className = 'btn btn--sm btn--outline';
+    testBtn.textContent = 'Test write access';
+    testBtn.addEventListener('click', async () => {
+      // Replace button with spinner while testing
+      testBtn.disabled = true;
+      testBtn.textContent = 'Testing…';
+
+      try {
+        const writeResult = await App.API.testWriteAccess(
+          owner, repo, repoData.default_branch
+        );
+
+        // Clear status and show result
+        while (writeStatus.firstChild) writeStatus.removeChild(writeStatus.firstChild);
+        const icon = document.createElement('span');
+        icon.textContent = writeResult.ok ? '✓' : '✕';
+        writeStatus.appendChild(icon);
+        const txt = document.createElement('span');
+        txt.textContent = writeResult.ok ? 'Confirmed' : `Failed: ${writeResult.error}`;
+        writeStatus.appendChild(txt);
+
+        writeDetail.textContent = writeResult.ok
+          ? 'PUT + DELETE /contents/.git-insight-test'
+          : writeResult.error || 'Insufficient permissions';
+
+      } catch (err) {
+        while (writeStatus.firstChild) writeStatus.removeChild(writeStatus.firstChild);
+        const icon = document.createElement('span');
+        icon.textContent = '✕';
+        writeStatus.appendChild(icon);
+        const txt = document.createElement('span');
+        txt.textContent = 'Not available';
+        writeStatus.appendChild(txt);
+        writeDetail.textContent = err.message;
+      }
+    });
+
+    writeDetail.appendChild(testBtn);
     writeCard.appendChild(writeLabel);
     writeCard.appendChild(writeStatus);
     writeCard.appendChild(writeDetail);
     grid.appendChild(writeCard);
-
-    // Only run write test if token likely has write scope
-    try {
-      const writeResult = await App.API.testWriteAccess(
-        owner, repo, repoData.default_branch
-      );
-
-      // Clear spinner
-      while (writeStatus.firstChild) writeStatus.removeChild(writeStatus.firstChild);
-
-      const icon = document.createElement('span');
-      icon.textContent = writeResult.ok ? '✓' : '✕';
-      writeStatus.appendChild(icon);
-
-      const txt = document.createElement('span');
-      txt.textContent = writeResult.ok ? 'Confirmed' : `Failed: ${writeResult.error}`;
-      writeStatus.appendChild(txt);
-
-      writeDetail.textContent = writeResult.ok
-        ? 'PUT + DELETE /contents/.git-insight-test'
-        : writeResult.error || 'Insufficient permissions';
-
-    } catch (err) {
-      while (writeStatus.firstChild) writeStatus.removeChild(writeStatus.firstChild);
-      const icon = document.createElement('span');
-      icon.textContent = '✕';
-      writeStatus.appendChild(icon);
-      const txt = document.createElement('span');
-      txt.textContent = 'Not available';
-      writeStatus.appendChild(txt);
-      writeDetail.textContent = err.message;
-    }
   }
 
   /**
@@ -369,7 +378,7 @@
       emptyState.className = 'empty-state';
 
       const svgIcon = createGitHubIcon();
-      svgIcon.className = 'empty-state__icon';
+      svgIcon.setAttribute('class', 'empty-state__icon');
       emptyState.appendChild(svgIcon);
 
       const title = document.createElement('h2');
@@ -573,6 +582,10 @@
     if (window.App?.Cache) {
       App.Cache.clearStale();
     }
+
+    // Phase 5: keyboard navigation + polish utilities
+    if (window.App?.Keyboard) App.Keyboard.init();
+    if (window.App?.Polish)   App.Polish.init();
 
     console.log('[App] Git Repo Insight initialized');
   }

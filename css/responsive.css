@@ -1,0 +1,119 @@
+/* responsive.css — Phase 5: Enhanced responsive layout */
+
+/* ─── Medium screens (768–1279px): collapsed icon sidebar ──────────────── */
+@media (min-width: 768px) and (max-width: 1279px) {
+  :root {
+    --sidebar-width: 52px;
+  }
+
+  .app-sidebar {
+    width: var(--sidebar-width);
+    transition: width var(--transition-slow);
+    overflow: hidden;
+    z-index: 50;
+  }
+
+  /* Hide text labels, show only icons */
+  .sidebar-nav__item {
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .sidebar-nav__label,
+  .sidebar-nav__divider,
+  .sidebar-nav__count {
+    display: none;
+  }
+
+  .sidebar-nav__item--active::before {
+    width: 2px;
+  }
+
+  /* Expand on hover */
+  .app-sidebar:hover,
+  .app-sidebar:focus-within {
+    width: 220px;
+    box-shadow: var(--shadow-lg);
+    position: absolute;
+    top: var(--header-height);
+    bottom: 0;
+    background-color: var(--color-bg-secondary);
+  }
+
+  .app-sidebar:hover .sidebar-nav__item,
+  .app-sidebar:focus-within .sidebar-nav__item {
+    justify-content: flex-start;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .app-sidebar:hover .sidebar-nav__label,
+  .app-sidebar:hover .sidebar-nav__divider,
+  .app-sidebar:hover .sidebar-nav__count,
+  .app-sidebar:focus-within .sidebar-nav__label,
+  .app-sidebar:focus-within .sidebar-nav__divider,
+  .app-sidebar:focus-within .sidebar-nav__count {
+    display: flex;
+  }
+
+  /* Compact header for medium */
+  .app-header__brand span { display: none; }
+  .connect-group__label { display: none; }
+
+  .dry-run-toggle-label span { display: none; }
+}
+
+/* ─── Small screens (< 768px): mobile enhancements ────────────────────── */
+@media (max-width: 767px) {
+  .app-header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+  }
+  .connect-group {
+    order: 2; flex-basis: 100%; flex-wrap: wrap;
+    padding: var(--space-2);
+  }
+  .connect-group__row { flex-basis: 100%; }
+  .connect-group__label { width: 50px; font-size: 10px; }
+  .connect-group__actions { flex-basis: 100%; }
+  .connect-group__btn { flex: 1; }
+  .dry-run-group { order: 3; margin-left: 0; }
+  .app-header__rate-limit { margin-left: 0; }
+  .panel { padding: var(--space-3); }
+  .panel__header { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+}
+
+/* ─── Table sticky first column ────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .data-table th:first-child,
+  .data-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--color-bg);
+  }
+
+  .data-table th:first-child {
+    background-color: var(--color-bg-secondary);
+  }
+
+  .data-table tr:hover td:first-child {
+    background-color: var(--color-bg-secondary);
+  }
+}
+
+/* ─── Heatmap scroll on small screens ──────────────────────────────────── */
+@media (max-width: 900px) {
+  .heatmap-canvas-wrapper {
+    max-width: calc(100vw - var(--sidebar-width) - var(--space-8));
+  }
+}
+
+@media (max-width: 767px) {
+  .heatmap-canvas-wrapper {
+    max-width: calc(100vw - var(--space-6));
+  }
+}

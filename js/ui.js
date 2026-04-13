@@ -237,17 +237,24 @@
    * Show a non-blocking toast notification.
    * @param {string} message
    * @param {'success'|'error'|'warning'|'info'} [type='info']
-   * @param {number} [duration=4000]  ms before auto-dismiss (0 = manual only)
+   * @param {number} [duration=5000]  ms before auto-dismiss (0 = manual only)
+   * @param {object} [action]         Optional action button { label, callback }
+   * @returns {HTMLElement}  The toast element (for programmatic dismissal)
    */
-  function showToast(message, type = 'info', duration = 4000) {
+  function showToast(message, type = 'info', duration = 5000, action) {
     const container = document.getElementById('toast-container');
-    if (!container) return;
+    if (!container) return null;
 
     const toast = document.createElement('div');
     toast.className = `toast toast--${type}`;
     toast.setAttribute('role', 'alert');
     toast.setAttribute('aria-live', 'polite');
-    toast.style.setProperty('--toast-duration', `${Math.max(duration - 200, 0)}ms`);
+    // Disable CSS auto-dismiss animation when duration=0 (manual only)
+    if (duration > 0) {
+      toast.style.setProperty('--toast-duration', `${Math.max(duration - 200, 0)}ms`);
+    } else {
+      toast.style.animation = 'toast-in var(--transition-base) ease-out';
+    }
 
     // Icon
     const icons = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
@@ -260,6 +267,18 @@
     const body = document.createElement('div');
     body.className = 'toast__body';
     body.textContent = message; // textContent — no XSS
+
+    // Optional action button (e.g. "Undo")
+    if (action?.label && typeof action.callback === 'function') {
+      const actionBtn = document.createElement('button');
+      actionBtn.className = 'toast__action';
+      actionBtn.textContent = action.label;
+      actionBtn.addEventListener('click', () => {
+        action.callback();
+        removeToast(toast);
+      });
+      body.appendChild(actionBtn);
+    }
 
     // Close button
     const closeBtn = document.createElement('button');
@@ -276,6 +295,8 @@
     if (duration > 0) {
       setTimeout(() => removeToast(toast), duration);
     }
+
+    return toast;
   }
 
   function removeToast(toastEl) {

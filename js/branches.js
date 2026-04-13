@@ -38,6 +38,12 @@
   /** Currently expanded branch name, or null */
   let _expandedBranch = null;
 
+  /** Currently selected branch name for actions, or null */
+  let _selectedBranch = null;
+
+  /** Current view mode: 'table' or 'tree' */
+  let _viewMode = 'table';
+
   // ─── Public: load branches ───────────────────────────────────────────────────
 
   /**
@@ -53,6 +59,7 @@
     App.UI.showLoading('panel-branches', 8);
     _enrichedBranches = [];
     _expandedBranch   = null;
+    _selectedBranch   = null;
 
     // Reset UI state so switching repos starts with a clean table
     _filterText = '';
@@ -60,12 +67,25 @@
     _sortDir    = 'desc';
 
     try {
-      const branches = await App.API.getBranches(owner, repo);
+      let branches = await App.API.getBranches(owner, repo);
       App.State.set('branches', branches);
 
       // Update sidebar counter badge
       const countEl = document.getElementById('nav-count-branches');
       if (countEl) countEl.textContent = branches.length;
+
+      // Phase 5: empty repo check
+      if (!branches || branches.length === 0) {
+        if (window.App?.Polish?.renderEmptyRepoState) {
+          App.Polish.renderEmptyRepoState('panel-branches');
+        }
+        return;
+      }
+
+      // Phase 5: limit branches for performance (100+ warning)
+      if (window.App?.Polish?.applyBranchLimit) {
+        branches = App.Polish.applyBranchLimit(branches);
+      }
 
       // Enrich each branch with its latest commit info
       _enrichedBranches = await _enrichBranches(branches, owner, repo, defaultBranch);
@@ -335,10 +355,29 @@
         return;
       }
 
-      // ── Filter input ──────────────────────────────────────────────────────
+      // ── View toggle (Table / Tree) ─────────────────────────────────────
       const controls = document.createElement('div');
       controls.className = 'branch-controls';
 
+      const viewGroup = document.createElement('div');
+      viewGroup.className = 'branch-view-group';
+
+      ['table', 'tree'].forEach(mode => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn--ghost btn--sm branch-view-btn'
+          + (_viewMode === mode ? ' branch-view-btn--active' : '');
+        btn.textContent = mode === 'table' ? 'Table' : 'Tree';
+        btn.setAttribute('aria-pressed', String(_viewMode === mode));
+        btn.addEventListener('click', () => {
+          _viewMode = mode;
+          _renderBranchPanel();
+        });
+        viewGroup.appendChild(btn);
+      });
+      controls.appendChild(viewGroup);
+
+      // ── Filter input ──────────────────────────────────────────────────────
       const filterInput = document.createElement('input');
       filterInput.type  = 'text';
       filterInput.className   = 'branch-filter-input';
@@ -347,13 +386,18 @@
       filterInput.setAttribute('aria-label', 'Filter branches by name');
       filterInput.addEventListener('input', (e) => {
         _filterText = e.target.value.trim().toLowerCase();
-        _renderBranchTable();
+        if (_viewMode === 'table') {
+          _renderBranchTable();
+        } else {
+          _renderTreeView();
+        }
       });
       controls.appendChild(filterInput);
 
-      // ── Sort buttons ──────────────────────────────────────────────────────
+      // ── Sort buttons (table view only) ────────────────────────────────────
       const sortGroup = document.createElement('div');
       sortGroup.className = 'branch-sort-group';
+      if (_viewMode !== 'table') sortGroup.style.display = 'none';
 
       const sortLabel = document.createElement('span');
       sortLabel.className = 'text-xs text-muted';
@@ -399,12 +443,16 @@
       }
       body.appendChild(summary);
 
-      // ── Table container (re-rendered on sort/filter) ───────────────────────
+      // ── Content container (re-rendered on sort/filter/view switch) ────────
       const tableContainer = document.createElement('div');
       tableContainer.id = 'branch-table-container';
       body.appendChild(tableContainer);
 
-      _renderBranchTable();
+      if (_viewMode === 'tree') {
+        _renderTreeView();
+      } else {
+        _renderBranchTable();
+      }
     });
   }
 
@@ -418,8 +466,9 @@
 
     while (container.firstChild) container.removeChild(container.firstChild);
 
-    // Collapse any open expansion when table rebuilds
+    // Collapse any open expansion and clear selection when table rebuilds
     _expandedBranch = null;
+    _selectedBranch = null;
 
     // Apply filter
     const visible = _filterText
@@ -468,6 +517,11 @@
     // Header
     const thead = document.createElement('thead');
     const hRow  = document.createElement('tr');
+    const thSel = document.createElement('th');
+    thSel.className = 'branch-select-col';
+    thSel.textContent = '';
+    thSel.setAttribute('aria-label', 'Select');
+    hRow.appendChild(thSel);
     ['Branch', 'Last Commit', 'Author', 'Message Preview', 'Status'].forEach(h => {
       const th = document.createElement('th');
       th.textContent = h;
@@ -486,13 +540,14 @@
       expandRow.style.display = 'none';
 
       const expandCell = document.createElement('td');
-      expandCell.colSpan  = 5;
+      expandCell.colSpan  = 6;
       expandCell.className = 'branch-expand-cell';
       expandRow.appendChild(expandCell);
 
       // ── Main data row ─────────────────────────────────────────────────────
       const tr = document.createElement('tr');
       tr.className = 'branch-row';
+      if (_selectedBranch === branch.name) tr.classList.add('branch-row--selected');
       tr.setAttribute('role',         'button');
       tr.setAttribute('tabindex',     '0');
       tr.setAttribute('aria-expanded','false');
@@ -503,6 +558,22 @@
       tr.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
       });
+
+      // Radio select column
+      const tdSelect = document.createElement('td');
+      tdSelect.className = 'branch-select-col';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'branch-select';
+      radio.className = 'branch-select-radio';
+      radio.checked = _selectedBranch === branch.name;
+      radio.setAttribute('aria-label', `Select ${branch.name}`);
+      radio.addEventListener('click', (e) => {
+        e.stopPropagation(); // Don't trigger row expansion
+        _selectBranch(branch, tr);
+      });
+      tdSelect.appendChild(radio);
+      tr.appendChild(tdSelect);
 
       // Branch name
       const tdName = document.createElement('td');
@@ -554,6 +625,57 @@
     });
 
     table.appendChild(tbody);
+  }
+
+  // ─── Branch selection ──────────────────────────────────────────────────────────
+
+  /**
+   * Select a branch and render the action toolbar.
+   * @param {object}      branch  Enriched branch data
+   * @param {HTMLElement}  row    The clicked row
+   */
+  function _selectBranch(branch, row) {
+    const wasSame = _selectedBranch === branch.name;
+    _selectedBranch = wasSame ? null : branch.name;
+
+    // Update row highlights
+    document.querySelectorAll('.branch-row--selected').forEach(r => {
+      r.classList.remove('branch-row--selected');
+    });
+    document.querySelectorAll('.branch-select-radio').forEach(r => {
+      r.checked = false;
+    });
+
+    if (!wasSame) {
+      row.classList.add('branch-row--selected');
+      const radio = row.querySelector('.branch-select-radio');
+      if (radio) radio.checked = true;
+    }
+
+    // Render or hide toolbar
+    const container = document.getElementById('branch-table-container');
+    if (container && window.App.BranchActionsUI) {
+      const selected = wasSame ? null : branch;
+      App.BranchActionsUI.renderToolbar(container, selected);
+    }
+  }
+
+  // ─── Tree view rendering ──────────────────────────────────────────────────────
+
+  /**
+   * Render the tree view inside #branch-table-container.
+   * Delegates to App.BranchTreeUI.render() from branch-tree-ui.js.
+   */
+  function _renderTreeView() {
+    const container = document.getElementById('branch-table-container');
+    if (!container || !window.App.BranchTreeUI) return;
+
+    // Apply filter
+    const visible = _filterText
+      ? _enrichedBranches.filter(b => b.name.toLowerCase().includes(_filterText))
+      : _enrichedBranches;
+
+    App.BranchTreeUI.render(container, visible);
   }
 
   // ─── Row expansion ───────────────────────────────────────────────────────────
@@ -770,8 +892,11 @@
     const refreshBtn = document.getElementById('btn-refresh-branches');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {
-        if (App.State.get('repo')) {
-          // Force re-load by clearing state
+        const r = App.State.get('repo');
+        if (r) {
+          // Invalidate cache so we get fresh data from the API
+          const C = App.Cache;
+          C.invalidate(C.keyFor(`${r.owner}/${r.repo}`, 'branches'));
           _enrichedBranches = [];
           loadBranches();
         }

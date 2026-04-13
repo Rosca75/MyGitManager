@@ -119,6 +119,38 @@
     }
   }
 
+  // ─── Retry helpers ──────────────────────────────────────────────────────
+
+  /**
+   * Sleep for ms milliseconds.
+   * @param {number} ms
+   * @returns {Promise<void>}
+   */
+  function _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  /**
+   * Track whether a 401 re-auth prompt is already showing so we don't spam.
+   */
+  let _reAuthPrompted = false;
+
+  /**
+   * Detect 401 mid-session and show re-authentication toast.
+   * Only fires once until the user reconnects.
+   */
+  function _handle401MidSession() {
+    if (_reAuthPrompted) return;
+    _reAuthPrompted = true;
+    if (window.App?.UI?.showToast) {
+      window.App.UI.showToast(
+        'Session expired — your token may be invalid or revoked. Please reconnect.',
+        'error', 0 // 0 = no auto-dismiss
+      );
+    }
+  }
+
+  /** Reset the 401 flag (called when user reconnects). */
+  function resetAuthState() { _reAuthPrompted = false; }
+
   // ─── Request queue ──────────────────────────────────────────────────────
 
   /**
@@ -210,7 +242,10 @@
     if (method === 'GET' && !skipCache && window.App?.Cache) {
       cached = window.App.Cache.get(ck);
       if (cached && !cached.stale) {
-        // Fresh cache hit — no network call needed
+        // Fresh cache hit — re-throw if this was a cached 404
+        if (cached.value && cached.value._notFound) {
+          throw new ApiError(404, { message: 'Not Found (cached)' }, url);
+        }
         return cached.value;
       }
     }
@@ -255,31 +290,58 @@
       );
     }
 
-    // ── Fetch ─────────────────────────────────────────────────────────────
+    // ── Fetch with retry ────────────────────────────────────────────────
+    // Network failures: retry once after 2s
+    // 5xx errors: retry with exponential backoff (1s, 2s, 4s), max 3 attempts
+    const MAX_RETRIES = 3;
     const startMs = Date.now();
     let response;
 
-    try {
-      response = await fetch(url, fetchOptions);
-    } catch (networkErr) {
-      // Network failure (offline, CORS, DNS)
-      logOperation(method, url, 0, Date.now() - startMs);
-      throw networkErr;
-    }
-
-    const durationMs = Date.now() - startMs;
-    logOperation(method, url, response.status, durationMs);
-
-    // Update rate limit display from response headers
-    updateRateLimits(response.headers);
-
-    // ── Handle 304 Not Modified ──────────────────────────────────────────
-    if (response.status === 304) {
-      // Refresh TTL on the cached entry so it stays alive
-      if (cached && window.App?.Cache && ttl) {
-        window.App.Cache.set(ck, cached.value, ttl, cached.etag);
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        response = await fetch(url, fetchOptions);
+      } catch (networkErr) {
+        // Network failure — retry once after 2s, then give up
+        logOperation(method, url, 0, Date.now() - startMs);
+        if (attempt === 0) {
+          await _sleep(2000);
+          continue;
+        }
+        // Second failure — suggest offline mode
+        if (window.App?.UI?.showToast) {
+          window.App.UI.showToast(
+            'Network error. Check your connection or try again later.',
+            'error', 8000
+          );
+        }
+        throw networkErr;
       }
-      return cached ? cached.value : null;
+
+      const durationMs = Date.now() - startMs;
+      logOperation(method, url, response.status, durationMs);
+      updateRateLimits(response.headers);
+
+      // ── Handle 304 Not Modified ────────────────────────────────────────
+      if (response.status === 304) {
+        if (cached && window.App?.Cache && ttl) {
+          window.App.Cache.set(ck, cached.value, ttl, cached.etag);
+        }
+        return cached ? cached.value : null;
+      }
+
+      // ── 401 mid-session detection ──────────────────────────────────────
+      if (response.status === 401 && _token) {
+        _handle401MidSession();
+      }
+
+      // ── 5xx retry with exponential backoff ─────────────────────────────
+      if (response.status >= 500 && attempt < MAX_RETRIES) {
+        const delay = Math.pow(2, attempt) * 1000; // 1s, 2s, 4s
+        await _sleep(delay);
+        continue;
+      }
+
+      break; // Success or non-retryable error
     }
 
     // ── Handle errors ─────────────────────────────────────────────────────
@@ -294,6 +356,12 @@
 
       let errBody = null;
       try { errBody = await response.json(); } catch (_) {}
+
+      // Cache 404 responses so repeated checks (e.g. health) don't re-fetch
+      if (response.status === 404 && method === 'GET' && !skipCache && ttl && window.App?.Cache) {
+        window.App.Cache.set(ck, { _notFound: true }, ttl);
+      }
+
       throw new ApiError(response.status, errBody, url);
     }
 
@@ -621,6 +689,7 @@
     setToken,
     clearToken,
     getToken,
+    resetAuthState,
 
     // Domain methods
     getRepo,
