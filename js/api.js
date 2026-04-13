@@ -611,6 +611,90 @@
     return { ok: true };
   }
 
+  // ─── Git Trees API helpers (used by ZIP Push) ──────────────────────────
+
+  /**
+   * Get the commit SHA at the tip of a branch.
+   * @param {string} owner
+   * @param {string} repo
+   * @param {string} branch
+   * @returns {Promise<string>} tip commit SHA
+   */
+  async function getRef(owner, repo, branch) {
+    const encoded = encodeURIComponent(branch);
+    const data = await ghFetch(`/repos/${owner}/${repo}/git/ref/heads/${encoded}`, { skipCache: true });
+    return data.object.sha;
+  }
+
+  /**
+   * Get the tree SHA from a commit.
+   * @param {string} owner
+   * @param {string} repo
+   * @param {string} commitSha
+   * @returns {Promise<string>} tree SHA
+   */
+  async function getCommit(owner, repo, commitSha) {
+    const data = await ghFetch(`/repos/${owner}/${repo}/git/commits/${commitSha}`, { skipCache: true });
+    return data.tree.sha;
+  }
+
+  /**
+   * Create a new tree containing the given files on top of a base tree.
+   * @param {string} owner
+   * @param {string} repo
+   * @param {string} baseTreeSha
+   * @param {Array<{path: string, content: string, encoding?: string}>} files
+   * @returns {Promise<string>} new tree SHA
+   */
+  async function createTree(owner, repo, baseTreeSha, files) {
+    const tree = files.map(f => {
+      const entry = { path: f.path, mode: '100644', type: 'blob', content: f.content };
+      if (f.encoding === 'base64') entry.encoding = 'base64';
+      return entry;
+    });
+    const data = await ghFetch(`/repos/${owner}/${repo}/git/trees`, {
+      method: 'POST',
+      body: { base_tree: baseTreeSha, tree },
+      skipCache: true
+    });
+    return data.sha;
+  }
+
+  /**
+   * Create a commit pointing to a tree with a single parent.
+   * @param {string} owner
+   * @param {string} repo
+   * @param {string} message
+   * @param {string} treeSha
+   * @param {string} parentSha
+   * @returns {Promise<string>} new commit SHA
+   */
+  async function createCommit(owner, repo, message, treeSha, parentSha) {
+    const data = await ghFetch(`/repos/${owner}/${repo}/git/commits`, {
+      method: 'POST',
+      body: { message, tree: treeSha, parents: [parentSha] },
+      skipCache: true
+    });
+    return data.sha;
+  }
+
+  /**
+   * Advance a branch ref to a new commit SHA (non-force).
+   * @param {string} owner
+   * @param {string} repo
+   * @param {string} branch
+   * @param {string} commitSha
+   * @returns {Promise<void>}
+   */
+  async function updateRef(owner, repo, branch, commitSha) {
+    const encoded = encodeURIComponent(branch);
+    await ghFetch(`/repos/${owner}/${repo}/git/refs/heads/${encoded}`, {
+      method: 'PATCH',
+      body: { sha: commitSha, force: false },
+      skipCache: true
+    });
+  }
+
   // ─── Expose public API ──────────────────────────────────────────────────
 
   window.App.API = {
@@ -634,6 +718,13 @@
     getRateLimit,
     testReadAccess,
     testWriteAccess,
+
+    // Git Trees API (used by ZIP Push)
+    getRef,
+    getCommit,
+    createTree,
+    createCommit,
+    updateRef,
 
     // Error classes (so callers can instanceof-check)
     RateLimitError,

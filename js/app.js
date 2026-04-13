@@ -574,6 +574,11 @@
       App.Cache.clearStale();
     }
 
+    // Initialize ZIP Push panel
+    if (window.App?.zipPush) {
+      App.zipPush.init();
+    }
+
     console.log('[App] Git Repo Insight initialized');
   }
 

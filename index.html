@@ -25,11 +25,12 @@
   <!-- Favicon (inline SVG as data URI avoids a network request) -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 
-  <!-- Styles: theme.css → main.css (layout) → components.css (UI) → heatmap.css -->
+  <!-- Styles: theme.css → main.css (layout) → components.css (UI) → heatmap.css → zippush.css -->
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/heatmap.css">
+  <link rel="stylesheet" href="css/zippush.css">
 </head>
 
 <body>
@@ -294,6 +295,20 @@
           Actions
         </button>
 
+        <button
+          type="button"
+          class="sidebar-nav__item"
+          data-panel="panel-zippush"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-zippush"
+        >
+          <svg class="sidebar-nav__icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M3.5 1.75v11.5c0 .138.112.25.25.25h3.75a.75.75 0 0 1 0 1.5H3.75A1.75 1.75 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.185 1.237.513l2.914 2.914c.328.328.513.773.513 1.237V8.25a.75.75 0 0 1-1.5 0V5h-2.5A1.75 1.75 0 0 1 9.25 3.25V.5H3.75a.25.25 0 0 0-.25.25Zm6.75.5v2.25c0 .138.112.25.25.25h2.25Zm2.56 9.22a.75.75 0 1 0-1.06 1.06l.97.97-.97.97a.75.75 0 1 0 1.06 1.06l.97-.97.97.97a.75.75 0 1 0 1.06-1.06l-.97-.97.97-.97a.75.75 0 0 0-1.06-1.06l-.97.97Z"/>
+          </svg>
+          ZIP Push
+        </button>
+
       </nav><!-- /.app-sidebar -->
 
       <!-- ───────────────────────────────────────────────────────────
@@ -525,6 +540,114 @@
           </div>
         </section><!-- /#panel-actions -->
 
+        <!-- ── ZIP Push panel ─────────────────────────────────── -->
+        <section
+          class="panel"
+          id="panel-zippush"
+          role="tabpanel"
+          aria-labelledby="nav-zippush"
+          tabindex="0"
+        >
+          <div class="panel__header">
+            <div>
+              <h1 class="panel__title">
+                <svg viewBox="0 0 16 16" fill="currentColor" width="20" height="20" aria-hidden="true">
+                  <path d="M3.5 1.75v11.5c0 .138.112.25.25.25h3.75a.75.75 0 0 1 0 1.5H3.75A1.75 1.75 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.185 1.237.513l2.914 2.914c.328.328.513.773.513 1.237V8.25a.75.75 0 0 1-1.5 0V5h-2.5A1.75 1.75 0 0 1 9.25 3.25V.5H3.75a.25.25 0 0 0-.25.25Zm6.75.5v2.25c0 .138.112.25.25.25h2.25Zm2.56 9.22a.75.75 0 1 0-1.06 1.06l.97.97-.97.97a.75.75 0 1 0 1.06 1.06l.97-.97.97.97a.75.75 0 1 0 1.06-1.06l-.97-.97.97-.97a.75.75 0 0 0-1.06-1.06l-.97.97Z"/>
+                </svg>
+                ZIP Push
+              </h1>
+              <p class="panel__subtitle">Push files from a .zip as a single commit via the GitHub API</p>
+            </div>
+          </div>
+          <div class="panel__body">
+            <div class="zippush">
+
+              <!-- Hidden file input; drop zone click triggers it -->
+              <input
+                type="file"
+                id="zippush-file-input"
+                accept=".zip"
+                style="display:none"
+                aria-label="Select a ZIP file"
+                tabindex="-1"
+              >
+
+              <div
+                id="zippush-dropzone"
+                class="zippush__dropzone"
+                role="button"
+                tabindex="0"
+                aria-label="Drop a ZIP file here or click to browse"
+              >
+                <span class="zippush__dropzone-icon" aria-hidden="true">&#128230;</span>
+                <span class="zippush__dropzone-label">Drop .zip here or click to browse</span>
+              </div>
+
+              <ul
+                id="zippush-filelist"
+                class="zippush__filelist"
+                aria-label="Files to push"
+                aria-live="polite"
+              ></ul>
+
+              <div class="zippush__form">
+                <label class="zippush__label" for="zippush-repo">Target repo:</label>
+                <input
+                  type="text"
+                  id="zippush-repo"
+                  class="zippush__input"
+                  placeholder="owner/repo"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Target repository (owner/repo)"
+                >
+
+                <label class="zippush__label" for="zippush-branch">Target branch:</label>
+                <input
+                  type="text"
+                  id="zippush-branch"
+                  class="zippush__input"
+                  value="main"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Target branch"
+                >
+
+                <label class="zippush__label" for="zippush-message">Commit message:</label>
+                <input
+                  type="text"
+                  id="zippush-message"
+                  class="zippush__input"
+                  placeholder="feat: push files from ZIP"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Commit message"
+                >
+              </div>
+
+              <button
+                type="button"
+                id="zippush-push-btn"
+                class="btn btn--primary"
+                disabled
+                aria-label="Push files as a single commit"
+              >
+                Push files as 1 commit
+              </button>
+
+              <ul
+                id="zippush-progress"
+                class="zippush__progress"
+                aria-label="Push progress"
+                aria-live="polite"
+              ></ul>
+
+              <div id="zippush-result" aria-live="polite"></div>
+
+            </div><!-- /.zippush -->
+          </div>
+        </section><!-- /#panel-zippush -->
+
       </main><!-- /.app-main -->
 
     </div><!-- /.app-body -->
@@ -601,6 +724,10 @@
   <script src="js/tags-ui.js"></script>
   <script src="js/release-form-ui.js"></script>
   <script src="js/releases-ui.js"></script>
+  <!-- ZIP Push — load order: zip parser → push flow → UI -->
+  <script src="js/zippush-zip.js"></script>
+  <script src="js/zippush-push.js"></script>
+  <script src="js/zippush.js"></script>
   <script src="js/app.js"></script>
 
 </body>
