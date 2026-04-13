@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/heatmap.css">
   <link rel="stylesheet" href="css/write.css">
+  <link rel="stylesheet" href="css/push-zip.css">
   <link rel="stylesheet" href="css/branch-tree.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
@@ -306,6 +307,28 @@
           Actions
         </button>
 
+        <div class="sidebar-nav__divider" role="separator"></div>
+        <div class="sidebar-nav__label">Tools</div>
+
+        <button
+          type="button"
+          class="sidebar-nav__item"
+          data-panel="panel-push-zip"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-push-zip"
+        >
+          <svg class="sidebar-nav__icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0
+                     .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5
+                     0v2.5A1.75 1.75 0 0 1 13.25 14ZM7.25 1a.75.75 0 0 1 .75.75v7.69
+                     l1.97-1.97a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0
+                     1-1.06 0L3.47 8.53a.749.749 0 1 1 1.06-1.06l1.97 1.97V1.75
+                     A.75.75 0 0 1 7.25 1Z"/>
+          </svg>
+          Push Zip
+        </button>
+
       </nav><!-- /.app-sidebar -->
 
       <!-- ───────────────────────────────────────────────────────────
@@ -542,6 +565,27 @@
           </div>
         </section><!-- /#panel-actions -->
 
+        <!-- ── Push via Zip panel ──────────────────────────────── -->
+        <section
+          class="panel"
+          id="panel-push-zip"
+          role="tabpanel"
+          aria-labelledby="nav-push-zip"
+          tabindex="0"
+        >
+          <div class="panel__header">
+            <div>
+              <h1 class="panel__title">Push via Zip</h1>
+              <p class="panel__subtitle">Upload a zip of changed files and push to GitHub in one commit</p>
+            </div>
+          </div>
+          <div class="panel__body">
+            <div class="empty-state">
+              <p class="empty-state__description">Connect to a repository to enable push via zip.</p>
+            </div>
+          </div>
+        </section><!-- /#panel-push-zip -->
+
       </main><!-- /.app-main -->
 
     </div><!-- /.app-body -->
@@ -635,6 +679,12 @@
   <script src="js/branch-graph.js"></script>
   <script src="js/branch-graph-draw.js"></script>
   <script src="js/branch-tree-ui.js"></script>
+  <!-- Vendor libs -->
+  <script src="js/vendor/jszip.min.js"></script>
+  <!-- Push via Zip modules -->
+  <script src="js/push-zip.js"></script>
+  <script src="js/push-zip-ui.js"></script>
+  <script src="js/push-zip-actions.js"></script>
   <!-- Phase 5 modules — Polish, keyboard nav -->
   <script src="js/polish.js"></script>
   <script src="js/keyboard.js"></script>

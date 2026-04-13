@@ -24,3 +24,6 @@ build/
 # Temporary
 tmp/
 temp/
+
+# Push-zip payloads
+push-payload-*.zip

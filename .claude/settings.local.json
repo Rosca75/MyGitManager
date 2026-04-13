@@ -2,7 +2,12 @@
   "permissions": {
     "allow": [
       "Read(//tmp/**)",
-      "Bash(grep -n \"panel-health\\\\|showPanel.*health\" \"C:/Users/oliber001/Documents/Projects/MyGitManager/js\"/*.js)"
+      "Bash(grep -n \"panel-health\\\\|showPanel.*health\" \"C:/Users/oliber001/Documents/Projects/MyGitManager/js\"/*.js)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/nicholasklick/jszip/master/dist/jszip.min.js\" -o /dev/null -w \"%{http_code}\")",
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js\" -o \"C:/Users/oliber001/Documents/Projects/MyGitManager/js/vendor/jszip.min.js\" -w \"%{http_code}\")",
+      "Bash(curl -sL \"https://unpkg.com/jszip@3.10.1/dist/jszip.min.js\" -o \"C:/Users/oliber001/Documents/Projects/MyGitManager/js/vendor/jszip.min.js\" -w \"%{http_code}\")",
+      "Bash(powershell.exe -Command \"[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js' -OutFile 'C:\\\\Users\\\\oliber001\\\\Documents\\\\Projects\\\\MyGitManager\\\\js\\\\vendor\\\\jszip.min.js' -UseBasicParsing\")"
     ]
   }
 }

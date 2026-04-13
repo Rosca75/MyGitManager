@@ -38,8 +38,8 @@ if ($AllTracked) {
 } else {
     # Files that differ between HEAD and the working tree + index
     $diffFiles = @()
-    $diffFiles += @(git diff --name-only HEAD 2>$null)
-    $diffFiles += @(git diff --cached --name-only 2>$null)
+    $diffFiles += @(git diff --name-only --diff-filter=d HEAD 2>$null)
+    $diffFiles += @(git diff --cached --name-only --diff-filter=d 2>$null)
     # Also include untracked files that are not ignored
     $diffFiles += @(git ls-files --others --exclude-standard 2>$null)
     $files = @($diffFiles | Sort-Object -Unique | Where-Object { $_ -ne "" })
@@ -53,7 +53,8 @@ if ($AllTracked) {
 # --- Filter out .git and other junk ---
 $files = @($files | Where-Object {
     -not ($_ -match "^\.git[/\\]") -and
-    -not ($_ -match "^node_modules[/\\]")
+    -not ($_ -match "^node_modules[/\\]") -and
+    -not ($_ -match "(^|[/\\])push-payload-[^/\\]+\.zip$")
 })
 
 if ($files.Count -eq 0) {
