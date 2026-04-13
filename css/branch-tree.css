@@ -1,0 +1,94 @@
+/* branch-tree.css — Branch graph + view toggle styles */
+
+/* ─── View toggle group ────────────────────────────────────────────────── */
+.branch-view-group {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.branch-view-btn {
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  height: 28px;
+  padding: 0 var(--space-3);
+}
+
+.branch-view-btn:last-child { border-right: none; }
+
+.branch-view-btn--active {
+  background-color: var(--color-accent-subtle) !important;
+  color: var(--color-accent) !important;
+  font-weight: 600;
+}
+
+/* ─── Graph wrapper ───────────────────────────────────────────────────── */
+.branch-graph__wrapper {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg);
+}
+
+.branch-graph__canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+/* ─── Loading state ───────────────────────────────────────────────────── */
+.branch-graph__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* ─── Tooltip ─────────────────────────────────────────────────────────── */
+.branch-graph__tooltip {
+  position: fixed;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  box-shadow: var(--shadow-lg, 0 4px 12px rgba(0,0,0,.15));
+  max-width: 320px;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.branch-graph__tooltip--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.branch-graph__tooltip-sha {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: 2px;
+}
+
+.branch-graph__tooltip-msg {
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.branch-graph__tooltip-meta {
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//tmp/**)",
+      "Bash(grep -n \"panel-health\\\\|showPanel.*health\" \"C:/Users/oliber001/Documents/Projects/MyGitManager/js\"/*.js)"
+    ]
+  }
+}

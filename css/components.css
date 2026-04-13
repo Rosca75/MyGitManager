@@ -597,6 +597,24 @@
   opacity: 1;
 }
 
+.toast__action {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: currentColor;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.toast__action:hover {
+  opacity: 1;
+}
+
 @keyframes toast-in {
   from { opacity: 0; transform: translateX(20px); }
   to   { opacity: 1; transform: translateX(0); }
@@ -1374,4 +1392,71 @@ select.form-input {
   background-repeat: no-repeat;
   background-position: right 8px center;
   padding-right: 28px;
+}
+
+/* ─── Branch selection & action toolbar ────────────────────────────────── */
+
+.branch-select-col {
+  width: 32px;
+  text-align: center;
+  padding: 0 var(--space-1) !important;
+}
+
+.branch-select-radio {
+  cursor: pointer;
+  accent-color: var(--color-primary);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.branch-row--selected {
+  background-color: var(--color-primary-subtle, rgba(31, 111, 200, 0.08)) !important;
+  outline: 2px solid var(--color-primary, #1f6fc8);
+  outline-offset: -2px;
+}
+
+.branch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--color-canvas-subtle, #f6f8fa);
+  border: 1px solid var(--color-border-default, #d0d7de);
+  border-radius: var(--radius-md);
+}
+
+.branch-toolbar__label {
+  font-size: var(--font-size-sm);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.branch-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.branch-toolbar__btn {
+  background: var(--color-canvas-default, #fff);
+  border-color: var(--color-border-default, #d0d7de);
+  color: var(--color-fg-default);
+}
+
+.branch-toolbar__btn:hover:not(:disabled) {
+  background: var(--color-canvas-subtle, #f6f8fa);
+  border-color: var(--color-fg-muted);
+}
+
+.branch-toolbar__btn--danger {
+  color: var(--color-danger-fg, #cf222e);
+  border-color: var(--color-danger-fg, #cf222e);
+}
+
+.branch-toolbar__btn--danger:hover:not(:disabled) {
+  background: var(--color-danger-fg, #cf222e);
+  color: #fff;
 }

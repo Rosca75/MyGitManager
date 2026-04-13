@@ -1,0 +1,122 @@
+/* write.css — Phase 4: Write engine, export, and scaffolding styles */
+
+/* Dry-run badge (header) */
+.dry-run-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-3);
+}
+.dry-run-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  border: 1px solid transparent;
+}
+.dry-run-badge--dry {
+  background-color: var(--color-warning-bg, #fff8e1);
+  color: var(--color-warning, #9a6700);
+  border-color: var(--color-warning-border, #e3b341);
+}
+.dry-run-badge--live {
+  background-color: var(--color-success-bg, #e6ffec);
+  color: var(--color-success, #1a7f37);
+  border-color: var(--color-success-border, #56d364);
+}
+.dry-run-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Op-log enhancements */
+.op-log__btn-group {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  margin-right: var(--space-2);
+}
+.op-log__entry--write { font-weight: 600; }
+.op-log__entry--dry-run { font-style: italic; opacity: 0.85; }
+.op-log__entry-prefix {
+  color: var(--color-warning, #9a6700);
+  font-weight: 600;
+  font-size: var(--font-size-xs);
+  margin-right: 2px;
+}
+.op-log__entry-status--dry { color: var(--color-warning, #9a6700); }
+.op-log__entry-summary {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+  padding-left: var(--space-2);
+}
+
+/* Export panel */
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.export-notice {
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-bg, #fff8e1);
+  color: var(--color-warning, #9a6700);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-warning-border, #e3b341);
+}
+.export-preview {
+  max-height: 500px;
+  overflow: auto;
+  padding: var(--space-3);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Health scaffolding */
+.health-scaffold-section { margin-top: var(--space-5); }
+.scaffold-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.scaffold-row__label {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-mono);
+}
+.scaffold-preview { margin-top: var(--space-3); position: relative; }
+.scaffold-preview .btn { position: absolute; top: var(--space-2); right: var(--space-2); }
+
+/* Branch cleanup */
+.branch-cleanup-section { margin-top: var(--space-5); }
+.cleanup-action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.cleanup-action-row span:first-child { flex: 1; }
